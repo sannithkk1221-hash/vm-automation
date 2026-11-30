@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VM request portal</title>
+<style>
+:root{--ink:#1c2733;--mute:#5d6b79;--paper:#f3f5f7;--card:#fff;--line:#d5dce3;--acc:#0b6e69;--accbg:#e1f2f0;--warn:#a86400;--warnbg:#fdf0d8;--bad:#a52a2a;--badbg:#fbe3e3;--term:#10181f;--termtx:#b9e6c9;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#e3e9ee;--mute:#9aa8b5;--paper:#12181e;--card:#1b232b;--line:#2f3b46;--acc:#4cc2b8;--accbg:#123533;--warn:#e8b050;--warnbg:#3a2d12;--bad:#ef8a8a;--badbg:#3d1c1c;--term:#0a0f13;color-scheme:dark}}
+:root[data-theme="dark"]{--ink:#e3e9ee;--mute:#9aa8b5;--paper:#12181e;--card:#1b232b;--line:#2f3b46;--acc:#4cc2b8;--accbg:#123533;--warn:#e8b050;--warnbg:#3a2d12;--bad:#ef8a8a;--badbg:#3d1c1c;--term:#0a0f13;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 "Segoe UI",system-ui,sans-serif;background:var(--paper);color:var(--ink)}
+header{padding:14px 24px;border-bottom:1px solid var(--line);background:var(--card);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header b{font-size:17px}
+.demo{background:var(--warnbg);color:var(--warn);padding:3px 10px;border-radius:99px;font-size:12px}
+main{display:grid;grid-template-columns:260px 1fr;gap:24px;max-width:1100px;margin:24px auto;padding:0 20px}
+@media(max-width:800px){main{grid-template-columns:1fr}}
+aside ol{list-style:none;margin:0;padding:0;position:sticky;top:16px}
+aside li{position:relative;padding:0 0 22px 30px;color:var(--mute)}
+aside li::before{content:"";position:absolute;left:7px;top:20px;bottom:-2px;width:2px;background:var(--line)}
+aside li:last-child::before{display:none}
+aside li i{position:absolute;left:0;top:3px;width:16px;height:16px;border-radius:50%;border:2px solid var(--line);background:var(--card)}
+aside li.run{color:var(--ink);font-weight:600}aside li.run i{border-color:var(--acc);box-shadow:0 0 0 4px var(--accbg)}
+aside li.done{color:var(--ink)}aside li.done i{background:var(--acc);border-color:var(--acc)}
+aside li.fail{color:var(--bad);font-weight:600}aside li.fail i{background:var(--bad);border-color:var(--bad)}
+aside small{display:block;font-weight:400;color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:22px;margin-bottom:18px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:0 0 12px}
+.sub{color:var(--mute);margin:0 0 18px}
+form{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px}
+.full{grid-column:1/-1}
+label{display:block;font-size:13px;font-weight:600;margin-bottom:4px}
+input,select,textarea{width:100%;padding:8px 10px;font:inherit;color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:4px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+input[readonly]{opacity:.75;cursor:not-allowed}
+.chk{display:flex;gap:8px;align-items:center}.chk input{width:auto}.chk label{margin:0}
+.err{color:var(--bad);font-size:12px;min-height:16px}
+button{font:inherit;font-weight:600;padding:9px 18px;border-radius:4px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer}
+:root[data-theme="dark"] button{color:#08201e}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) button{color:#08201e}}
+button.tg{padding:4px 12px;font-size:13px;background:transparent;color:var(--ink);border-color:var(--line)}
+:root[data-theme="dark"] button.tg,:root:not([data-theme="light"]) button.tg{color:var(--ink)}
+.hd{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+button.alt{background:transparent;color:var(--acc)}button.bad{background:transparent;border-color:var(--bad);color:var(--bad)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+dl{display:grid;grid-template-columns:150px 1fr;gap:6px 14px;margin:0}dt{color:var(--mute)}dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600;background:var(--warnbg);color:var(--warn)}
+.badge.ok{background:var(--accbg);color:var(--acc)}.badge.no{background:var(--badbg);color:var(--bad)}
+pre{margin:0;background:var(--term);color:var(--termtx);padding:14px;border-radius:4px;height:300px;overflow:auto;font:12.5px/1.5 Consolas,"Cascadia Mono",monospace;white-space:pre-wrap}
+pre .c{color:#7fb3ff}pre .e{color:#ff8f8f}pre .s{color:#e8c46a}
+.hide{display:none}
+.chip{padding:3px 10px;border-radius:99px;border:1px solid var(--acc);background:var(--accbg);color:var(--acc);font-weight:600;cursor:pointer;margin:0 6px 6px 0}
+.result dd.big{font-size:20px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><b>IT Service Portal <span style="font-weight:400;color:var(--mute)">/ Virtual Machine Request</span></b><div class="hd"><span class="demo">Live: runs Terraform and Ansible on this host</span><button type="button" class="tg" id="tg" aria-label="Switch between light and dark theme"></button></div></header>
+<main>
+<aside><ol id="steps">
+<li data-s="req"><i></i>Request raised<small>Catalog form submitted</small></li>
+<li data-s="apr"><i></i>Approval<small>Manager decision</small></li>
+<li data-s="tf"><i></i>Terraform<small>init, plan, apply: VM created in vCenter</small></li>
+<li data-s="dj"><i></i>Domain join<small>Ansible server joins VM to AD</small></li>
+<li data-s="done"><i></i>Fulfilled<small>Ticket closed, details returned</small></li>
+</ol></aside>
+<section>
+
+<div id="v-form" class="card">
+<h1>Request a Virtual Machine</h1>
+<p class="sub">Standard catalog item. After approval, Terraform creates the VM and Ansible joins it to the domain.</p>
+<div class="err" id="e-top"></div>
+<form id="f" novalidate>
+<div><label for="who">Requested for (logged-in user)</label><input id="who" value="" readonly aria-readonly="true"></div>
+<div><label for="env">Environment</label><select id="env"><option>dev</option><option>test</option><option>prod</option></select></div>
+<div><label for="vm">VM name</label><input id="vm" value="dev-win22-07" maxlength="15" required><div class="err" id="e-vm"></div></div>
+<div><label for="os">Operating system</label><select id="os"><option value="windows">Windows Server 2022</option><option value="linux">Ubuntu 22.04</option></select></div>
+<div><label for="cpu">vCPU</label><select id="cpu"><option>2</option><option selected>4</option><option>8</option></select></div>
+<div><label for="mem">Memory (GB)</label><select id="mem"><option>4</option><option selected>8</option><option>16</option><option>32</option></select></div>
+<div><label for="disk">OS disk (GB)</label><input id="disk" type="number" min="60" max="500" value="100"></div>
+<div><label for="ip">IP address (static)</label><input id="ip" placeholder="e.g. 10.10.10.45" inputmode="decimal"><div class="err" id="e-ip"></div></div>
+<div><label>Network</label><div id="net" style="padding:8px 0;color:var(--mute)">-</div></div>
+<div class="full"><div class="row"><button type="button" class="alt" id="b-ips">Find free IPs</button><span id="ips-msg" style="color:var(--mute);font-size:13px"></span></div><div id="chips" style="margin-top:8px"></div></div>
+<div><label for="ou">AD OU (optional)</label><input id="ou" value="OU=VDI,DC=dev,DC=example,DC=local"></div>
+<div class="full chk"><input type="checkbox" id="dj" checked><label for="dj">Join the VM to the Active Directory domain</label></div>
+<div class="full"><label for="why">Business justification</label><textarea id="why" rows="2">Application test environment for Q1 release.</textarea></div>
+<div class="full row"><button type="submit">Submit request</button></div>
+</form></div>
+
+<div id="v-track" class="hide">
+<div class="card"><h1 id="t-title"></h1><p class="sub" id="t-sub"></p>
+<dl id="t-dl"></dl></div>
+<div class="card hide" id="c-apr"><h2>Approval required</h2><p class="sub">Acting as the approving manager for this demo.</p>
+<div class="row"><button id="b-ok">Approve</button><button id="b-no" class="bad">Reject</button></div></div>
+<div class="card hide" id="c-log"><h2>Fulfilment log <span class="badge" id="lg-b">running</span></h2><pre id="log" aria-live="polite"></pre>
+<div class="row hide" id="c-retry" style="margin-top:12px"><button id="b-retry">Fix cause and retry domain join</button></div></div>
+<div class="card result hide" id="c-res"><h2>Your VM is ready</h2><dl id="res-dl"></dl></div>
+<div class="row"><button class="alt hide" id="b-new">Raise another request</button></div>
+</div>
+
+</section></main>
+<script>
+const $=id=>document.getElementById(id);
+(function(){const root=document.documentElement;let t=null;
+ try{t=localStorage.getItem("theme")}catch(e){}
+ if(!t)t=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light";
+ function apply(v){root.setAttribute("data-theme",v);$("tg").textContent=v==="dark"?"Light theme":"Dark theme";try{localStorage.setItem("theme",v)}catch(e){}}
+ apply(t);$("tg").onclick=()=>apply(root.getAttribute("data-theme")==="dark"?"light":"dark")})();
+const esc=t=>{const d=document.createElement("div");d.textContent=t==null?"":t;return d.innerHTML};
+const fill=(dl,rows)=>{dl.innerHTML=rows.map(([k,v,c])=>`<dt>${esc(k)}</dt><dd class="${c||""}">${v}</dd>`).join("")};
+const step=(s,state,note)=>{const li=document.querySelector(`[data-s=${s}]`);li.className=state||"";if(note)li.querySelector("small").textContent=note};
+const setBadge=(t,c)=>{$("lg-b").textContent=t;$("lg-b").className=c};
+let cfg={envs:{}},cur=null,from=0,logTxt="",timer=null;
+async function api(p,o){const r=await fetch(p,o);const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||r.statusText);return j}
+function logLine(t){const c=/^\$ |^=== /.test(t)?"c":/Error|failed|FAILED/.test(t)?"e":/complete|Complete/.test(t)?"s":"";
+ const p=$("log");p.insertAdjacentHTML("beforeend",(c?`<span class="${c}">`:"")+esc(t)+(c?"</span>":"")+"\n");p.scrollTop=p.scrollHeight}
+async function findIps(){const m=$("ips-msg");m.textContent="Scanning (ping, ARP, DNS, Terraform files)...";$("chips").innerHTML="";
+ try{const r=await api("/api/ips?env="+$("env").value);m.textContent=r.free.length?"Free candidates (confirm with your network team):":"No free address found in "+r.range;
+  $("chips").innerHTML=r.free.map(x=>`<button type="button" class="chip">${esc(x)}</button>`).join("");
+  document.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{$("ip").value=b.textContent})}
+ catch(e){m.textContent="Scan failed: "+e.message}}
+$("b-ips").onclick=findIps;
+function envChange(){const g=(cfg.envs[$("env").value]||{}).gateway||"";$("net").textContent=g?"Gateway "+g+", netmask /24":"-";$("chips").innerHTML="";$("ips-msg").textContent="";const d=(cfg.envs[$("env").value]||{}).domain||"";$("ou").value=d?"OU=VDI,"+d.split(".").map(x=>"DC="+x).join(","):""}
+$("env").onchange=envChange;
+async function init(){
+ try{cfg=await api("/api/config");$("who").value=cfg.user;envChange();
+  if(!cfg.terraform)$("e-top").textContent="terraform.exe was not found in PATH on this host."}
+ catch(e){$("e-top").textContent="Cannot reach the portal backend. Start it with start-portal.cmd and open http://localhost:8080/"}
+ if(location.hash.length>1){try{start(await api("/api/requests/"+location.hash.slice(1)+"?from=0"))}catch(e){}}}
+function validate(){const v=$("vm").value.trim(),os=$("os").value;let m="";$("e-ip").textContent=/^(\d{1,3}\.){3}\d{1,3}$/.test($("ip").value.trim())?"":"Enter a valid IPv4 address.";if($("e-ip").textContent)return false;
+ if(!/^[A-Za-z0-9-]+$/.test(v))m="Use letters, digits and hyphens only.";
+ else if(os==="windows"&&v.length>15)m="Windows names are limited to 15 characters.";
+ $("e-vm").textContent=m;return !m}
+$("f").addEventListener("submit",async e=>{e.preventDefault();$("e-top").textContent="";if(!validate())return;
+ try{start(await api("/api/requests",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+  env:$("env").value,ip:$("ip").value.trim(),vm:$("vm").value.trim(),os:$("os").value,cpu:$("cpu").value,mem:$("mem").value,disk:$("disk").value,
+  ou:$("ou").value.trim(),dj:$("dj").checked,why:$("why").value})}))}
+ catch(err){$("e-top").textContent=err.message}});
+function start(v){cur=v;from=v.lines.length;logTxt=v.lines.join("\n");location.hash=v.id;
+ $("v-form").classList.add("hide");$("v-track").classList.remove("hide");$("log").innerHTML="";v.lines.forEach(logLine);render(v);
+ if(v.state==="Running")poll()}
+async function poll(){clearTimeout(timer);
+ try{const v=await api("/api/requests/"+cur.id+"?from="+from);from+=v.lines.length;logTxt+="\n"+v.lines.join("\n");v.lines.forEach(logLine);cur=v;render(v)}catch(e){}
+ if(cur.state==="Running")timer=setTimeout(poll,1500)}
+function render(v){const t=logTxt,st=v.state;
+ $("t-title").textContent=v.id;
+ fill($("t-dl"),[["Requested for",esc(v.who)],["VM",esc(v.vm)+" ("+(v.os==="windows"?"Windows Server 2022":"Ubuntu 22.04")+")"],
+  ["Size",`${v.cpu} vCPU, ${v.mem} GB RAM, ${v.disk} GB disk`],["Environment",esc(v.env)],["Requested IP",esc(v.ip)],["Domain join",v.dj?"Yes ("+esc(v.domain)+")":"No"],
+  ["State",`<span class="badge ${st==="Complete"?"ok":/Failed|Rejected/.test(st)?"no":""}">${st}</span>`]]);
+ $("t-sub").textContent={"Pending approval":"Waiting for approval.","Running":"Approved. Terraform is running on the host.","Complete":"Fulfilled.","Failed":"Fulfilment failed. See the log.","Rejected":"Rejected. Nothing was created."}[st];
+ document.querySelectorAll("#steps li").forEach(l=>l.className="");step("req","done");
+ ["c-apr","c-log","c-res","c-retry","b-new"].forEach(i=>$(i).classList.add("hide"));
+ if(st==="Pending approval"){step("apr","run");$("c-apr").classList.remove("hide");return}
+ if(st==="Rejected"){step("apr","fail","Rejected by manager");$("b-new").classList.remove("hide");return}
+ step("apr","done","Approved");$("c-log").classList.remove("hide");
+ const vmDone=/vsphere_virtual_machine\.this: Creation complete/.test(t),jDone=/domain_join\[0\]: Creation complete/.test(t),fail=st==="Failed";
+ step("tf",vmDone?"done":fail?"fail":"run",vmDone?"VM created":"init, plan, apply");
+ if(!v.dj)step("dj",vmDone?"done":"","Not requested");
+ else step("dj",jDone?"done":vmDone?(fail?"fail":"run"):"",jDone?"Joined "+v.domain:fail&&vmDone?"Join failed":"Ansible server joins the VM");
+ setBadge(st==="Running"?"running":st==="Complete"?"complete":"failed",st==="Complete"?"badge ok":st==="Failed"?"badge no":"badge");
+ if(st==="Failed")$("c-retry").classList.remove("hide");
+ if(st==="Complete"){step("done","done","Closed Complete");const r=v.result||{},dom=v.domain,j=v.dj;
+  const user=j?(v.os==="windows"?dom.split(".")[0].toUpperCase()+"\\"+v.who:v.who+"@"+dom):(v.os==="windows"?"Administrator (local)":"ubuntu (local)");
+  fill($("res-dl"),[["VM name",esc(v.vm)],["IP address",esc(r.ip||"not reported (VMware Tools)"),"big"],["Username",esc(user)],["Domain",j?esc(dom):"Not joined (WORKGROUP)"],
+   ["Domain joined",j?'<span class="badge ok">Yes</span>':'<span class="badge">No</span>'],["AD OU",j&&v.ou?esc(v.ou):"-"],["VM UUID",esc(r.uuid||"-")],["Ticket",esc(v.id)+" Closed Complete"]]);
+  $("c-res").classList.remove("hide");$("b-new").classList.remove("hide")}}
+async function act(a){try{const v=await api(`/api/requests/${cur.id}/${a}`,{method:"POST"});from=0;logTxt="";$("log").innerHTML="";cur=v;
+ const f=await api(`/api/requests/${cur.id}?from=0`);from=f.lines.length;logTxt=f.lines.join("\n");f.lines.forEach(logLine);cur=f;render(f);if(f.state==="Running")poll()}catch(e){alert(e.message)}}
+$("b-ok").onclick=()=>act("approve");$("b-no").onclick=()=>act("reject");$("b-retry").onclick=()=>act("retry");
+$("b-new").onclick=()=>{clearTimeout(timer);location.hash="";$("v-track").classList.add("hide");$("v-form").classList.remove("hide")};
+init();
+</script>
+</body>
+</html>

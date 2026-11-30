@@ -1,0 +1,9 @@
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+secrets.auto.tfvars
+*.tfvars.secret
+.terraform.tfstate.lock.info
+secrets.env
+tfplan

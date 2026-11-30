@@ -1,0 +1,5 @@
+.DS_Store
+/terraform-vsphere/environments/dev/terraform.tfvars
+/terraform-vsphere/environments/dev/vms.auto.tfvars
+/terraform-vsphere/environments/prod/terraform.tfvars
+/terraform-vsphere/environments/prod/vms.auto.tfvars

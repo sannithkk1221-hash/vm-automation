@@ -1,0 +1,80 @@
+---
+# Uploaded and run by Terraform (via the Ansible server) on every join/leave.
+# Nothing is stored on the Ansible server: secrets arrive base64-encoded as extra vars,
+# live in a 0600 temp dir for the duration of the run, and are deleted afterwards.
+- name: AD domain join / leave
+  hosts: all
+  gather_facts: false
+  vars:
+    domain_join_user: "{{ du_b64 | b64decode }}"
+    domain_join_password: "{{ dp_b64 | b64decode }}"
+    is_windows: "{{ guest_type == 'windows' }}"
+    ansible_connection: "{{ 'winrm' if is_windows | bool else 'ssh' }}"
+    ansible_user: "{{ 'Administrator' if is_windows | bool else (linux_ssh_user | default('ansible')) }}"
+    ansible_password: "{{ (la_b64 | b64decode) if is_windows | bool else omit }}"
+    ansible_port: "{{ 5986 if is_windows | bool else 22 }}"
+    ansible_winrm_transport: ntlm
+    ansible_winrm_scheme: https
+    ansible_winrm_server_cert_validation: ignore
+    ansible_become: "{{ not (is_windows | bool) }}"
+  tasks:
+    - name: Wait until the VM is reachable (sysprep/customization can take a while)
+      ansible.builtin.wait_for_connection:
+        delay: 20
+        timeout: 900
+      when: action == 'join'
+
+    # ---------------- Windows ----------------
+    - name: Windows - join domain
+      microsoft.ad.membership:
+        dns_domain_name: "{{ domain }}"
+        domain_admin_user: "{{ domain_join_user }}"
+        domain_admin_password: "{{ domain_join_password }}"
+        domain_ou_path: "{{ ou_path | default(omit, true) }}"
+        state: domain
+        reboot: true
+      no_log: true
+      when: is_windows | bool and action == 'join'
+
+    - name: Windows - leave domain (destroy time, best effort)
+      microsoft.ad.membership:
+        workgroup_name: WORKGROUP
+        domain_admin_user: "{{ domain_join_user }}"
+        domain_admin_password: "{{ domain_join_password }}"
+        state: workgroup
+        reboot: false
+      no_log: true
+      when: is_windows | bool and action == 'leave'
+
+    # ---------------- Linux (realmd/sssd) ----------------
+    - name: Linux - join / leave
+      when: not (is_windows | bool)
+      block:
+        - name: Install realmd stack
+          ansible.builtin.package:
+            name: [realmd, sssd, sssd-tools, adcli, samba-common-bin, packagekit, krb5-user]
+            state: present
+          when: action == 'join'
+
+        - name: Check current realm membership
+          ansible.builtin.command: realm list
+          register: realm_list
+          changed_when: false
+          failed_when: false
+
+        - name: Join realm
+          ansible.builtin.command:
+            cmd: >-
+              realm join --user={{ domain_join_user }} {{ domain }}
+              {{ ('--computer-ou=' ~ ou_path) if ou_path else '' }}
+            stdin: "{{ domain_join_password }}"
+          no_log: true
+          when: action == 'join' and (domain | lower) not in (realm_list.stdout | lower)
+
+        - name: Leave realm
+          ansible.builtin.command:
+            cmd: "realm leave --remove --user={{ domain_join_user }} {{ domain }}"
+            stdin: "{{ domain_join_password }}"
+          no_log: true
+          failed_when: false
+          when: action == 'leave' and (domain | lower) in (realm_list.stdout | lower)
