@@ -1,0 +1,140 @@
+// Jenkins pipeline: Terraform (vSphere VM) + Ansible domain join, run on the Windows agent.
+// Repo root = this folder (terraform-vsphere). If your repo root is one level up, set the job's
+// Script Path to terraform-vsphere/Jenkinsfile and wrap the stages in dir('terraform-vsphere').
+//
+// Needs on the agent labelled njdc-windows: terraform.exe, Git for Windows (bash + ssh in PATH).
+// Plugins: Pipeline, Credentials Binding, SSH Agent not required, Timestamper (optional).
+// State MUST be a remote backend (see backend.tf): agent workspaces are not persistent.
+//
+// Jenkins credentials (IDs can be changed in the environment block):
+//   vsphere-creds         Username with password   vCenter login
+//   windows-local-admin   Secret text              local Administrator password for new Windows VMs
+//   ad-domain-join        Username with password   AD account allowed to join computers
+//   ansible-server-ssh    SSH username with key    login to the Ansible server
+// Secrets never go into Terraform variables, tfvars or the archived artifacts. The domain-join secret
+// is read from the environment by modules/vsphere-vm/files/ansible_join.sh, not by Terraform.
+
+pipeline {
+  agent { label 'njdc-windows' }
+
+  options {
+    disableConcurrentBuilds()
+    timeout(time: 90, unit: 'MINUTES')
+    timestamps()
+    buildDiscarder(logRotator(numToKeepStr: '30'))
+  }
+
+  parameters {
+    choice(name: 'TARGET_ENV', choices: ['dev', 'test', 'prod'], description: 'Environment folder under environments/')
+    choice(name: 'ACTION', choices: ['plan', 'apply', 'destroy'], description: 'plan = review only. apply/destroy ask for approval first.')
+    string(name: 'ANSIBLE_HOST', defaultValue: 'ansible01.example.local', description: 'Ansible server that performs the domain join')
+    booleanParam(name: 'SKIP_APPROVAL', defaultValue: false, description: 'Skip the manual approval (never honoured for prod or destroy)')
+  }
+
+  environment {
+    TF_IN_AUTOMATION = 'true'
+    TF_INPUT         = '0'
+    TF_CLI_ARGS      = '-no-color'
+    TF_DIR           = "environments\\${params.TARGET_ENV}"
+    PROD_APPROVERS   = ''        // Jenkins user/group allowed to approve prod/destroy; empty = any authorised user
+  }
+
+  stages {
+    stage('Checkout') {
+      steps { checkout scm }
+    }
+
+    stage('Tool check') {
+      steps {
+        bat 'terraform version'
+        bat 'bash --version'
+        bat 'ssh -V'
+      }
+    }
+
+    stage('Init and validate') {
+      steps {
+        withTfSecrets {
+          bat 'terraform fmt -check -recursive'
+          bat 'terraform -chdir=%TF_DIR% init'
+          bat 'terraform -chdir=%TF_DIR% validate'
+        }
+      }
+    }
+
+    stage('Plan') {
+      steps {
+        withTfSecrets {
+          script {
+            def destroyFlag = (params.ACTION == 'destroy') ? '-destroy' : ''
+            bat "terraform -chdir=%TF_DIR% plan ${destroyFlag} -out=tfplan"
+          }
+          bat 'terraform -chdir=%TF_DIR% show tfplan > plan.txt'
+        }
+        // plan.txt is the human-readable plan (secrets are marked sensitive). tfplan itself can contain
+        // variable values, so it is NOT archived and is deleted in post{}.
+        archiveArtifacts artifacts: 'plan.txt', fingerprint: true
+      }
+    }
+
+    stage('Approval') {
+      when { expression { params.ACTION != 'plan' } }
+      steps {
+        script {
+          boolean mustAsk = params.ACTION == 'destroy' || params.TARGET_ENV == 'prod' || !params.SKIP_APPROVAL
+          if (mustAsk) {
+            input message: "Apply the plan for ${params.TARGET_ENV} (${params.ACTION})? Review plan.txt in the build artifacts.",
+                  ok: 'Run it', submitter: env.PROD_APPROVERS ?: ''
+          }
+        }
+      }
+    }
+
+    stage('Apply') {
+      when { expression { params.ACTION != 'plan' } }
+      steps {
+        withTfSecrets {
+          bat 'terraform -chdir=%TF_DIR% apply tfplan'
+        }
+      }
+    }
+
+    stage('Result') {
+      when { expression { params.ACTION == 'apply' } }
+      steps {
+        withTfSecrets {
+          bat 'terraform -chdir=%TF_DIR% output -json vms > vms-output.json'
+        }
+        archiveArtifacts artifacts: 'vms-output.json', fingerprint: true
+        echo 'VM details (ip, uuid, domain_joined) are in vms-output.json.'
+      }
+    }
+  }
+
+  post {
+    always {
+      bat 'if exist %TF_DIR%\\tfplan del /q %TF_DIR%\\tfplan'
+    }
+    failure {
+      echo 'Failed. If only the domain join failed, fix the cause and re-run with ACTION=apply: only terraform_data.domain_join is retried.'
+    }
+  }
+}
+
+// Binds all secrets as environment variables for the enclosed steps only (masked in the console log).
+// Uses single-quoted/bat variable references so no secret is ever interpolated by Groovy.
+def withTfSecrets(Closure body) {
+  withCredentials([
+    usernamePassword(credentialsId: 'vsphere-creds',       usernameVariable: 'TF_VAR_vsphere_user',  passwordVariable: 'TF_VAR_vsphere_password'),
+    string(credentialsId: 'windows-local-admin',                                                      variable: 'TF_VAR_windows_admin_password'),
+    usernamePassword(credentialsId: 'ad-domain-join',      usernameVariable: 'DOMAIN_JOIN_USER',     passwordVariable: 'DOMAIN_JOIN_PASSWORD'),
+    sshUserPrivateKey(credentialsId: 'ansible-server-ssh', keyFileVariable: 'ANSIBLE_KEY_FILE',      usernameVariable: 'ANSIBLE_SSH_USER')
+  ]) {
+    // OpenSSH refuses keys readable by other users: restrict the ACL of the temporary key file.
+    bat 'icacls "%ANSIBLE_KEY_FILE%" /inheritance:r /grant:r "%USERNAME%:R" >nul'
+    String key = env.ANSIBLE_KEY_FILE.replace('\\', '/')
+    withEnv(["TF_VAR_ansible_server={host=\"${params.ANSIBLE_HOST}\", user=\"${env.ANSIBLE_SSH_USER}\", ssh_private_key_file=\"${key}\"}"]) {
+      body()
+    }
+  }
+}
