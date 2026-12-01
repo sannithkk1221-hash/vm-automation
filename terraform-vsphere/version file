@@ -1,0 +1,46 @@
+pipeline {
+    agent {
+        label 'njdc-agent'
+    }
+
+    stages {
+        stage('Server Validation') {
+            steps {
+                bat 'hostname'
+                bat 'whoami'
+            }
+        }
+
+        stage('Java Validation') {
+            steps {
+                bat 'java -version'
+            }
+        }
+
+        stage('Terraform Validation') {
+            steps {
+                catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
+                    bat 'where.exe terraform'
+                    bat 'terraform version'
+                }
+            }
+        }
+
+        stage('Ansible Validation') {
+            steps {
+                catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
+                    bat 'where.exe ansible'
+                    bat 'ansible --version'
+                }
+            }
+        }
+
+        stage('Git Validation') {
+            steps {
+                catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
+                    bat 'git --version'
+                }
+            }
+        }
+    }
+}
