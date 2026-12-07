@@ -1,0 +1,36 @@
+pipeline {
+    agent { label '' }
+    options { timestamps() }
+    environment {
+        DISTRO     = 'Ubuntu-24.04'
+        WSL_USER   = 'ky'
+        WSL_UTF8   = '1'   // fixes the garbled wsl output
+    }
+    stages {
+        stage('Install prerequisites (root)') {
+            steps {
+                bat '''
+                    @echo off
+                    wsl -d %DISTRO% -u root -- bash -c "apt-get update && apt-get install -y python3-venv python3-pip"
+                '''
+            }
+        }
+        stage('Create venv and install ansible') {
+            steps {
+                bat '''
+                    @echo off
+                    wsl -d %DISTRO% -u %WSL_USER% -- bash -c "python3 -m venv /home/%WSL_USER%/ansible-env && /home/%WSL_USER%/ansible-env/bin/pip install --upgrade pip ansible"
+                '''
+            }
+        }
+        stage('Ansible environment check') {
+            steps {
+                bat '''
+                    @echo off
+                    wsl -d %DISTRO% -u %WSL_USER% -- /home/%WSL_USER%/ansible-env/bin/ansible --version
+                    wsl -d %DISTRO% -u %WSL_USER% -- /home/%WSL_USER%/ansible-env/bin/ansible-playbook --version
+                '''
+            }
+        }
+    }
+}
