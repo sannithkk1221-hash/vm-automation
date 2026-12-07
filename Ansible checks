@@ -1,0 +1,133 @@
+pipeline {
+    agent { label 'njdc-windows' }
+
+    options {
+        timestamps()
+    }
+
+    environment {
+        DISTRO = 'Ubuntu-24.04'
+    }
+
+    stages {
+
+        stage('Windows context') {
+            steps {
+                bat '''
+                    @echo off
+                    echo ===== HOSTNAME =====
+                    hostname
+                    echo ===== WHOAMI =====
+                    whoami
+                    echo ===== USERPROFILE =====
+                    echo %USERPROFILE%
+                    echo ===== JENKINS SERVICE ACCOUNT =====
+                    sc qc Jenkins
+                    echo ===== WSL VERSION =====
+                    wsl --version
+                    exit /b 0
+                '''
+            }
+        }
+
+        stage('WSL distro list') {
+            steps {
+                bat '''
+                    @echo off
+                    echo ===== wsl -l -v =====
+                    wsl -l -v
+                    echo ===== wsl --status =====
+                    wsl --status
+                    echo ===== registry: distros for this user =====
+                    reg query "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Lxss" /s /v DistributionName
+                    exit /b 0
+                '''
+            }
+        }
+
+        stage('Create debug script') {
+            steps {
+                writeFile file: 'wsl_debug.sh', text: '''#!/bin/bash
+echo "===== USER / HOME ====="
+whoami
+echo "HOME=$HOME"
+id
+echo
+echo "===== OS ====="
+cat /etc/os-release | head -3
+echo
+echo "===== HOME CONTENTS ====="
+ls -la "$HOME"
+echo
+echo "===== ALL USERS WITH HOME DIRS ====="
+ls -la /home
+echo "root home:"
+ls -la /root 2>/dev/null | head -20
+echo
+echo "===== SEARCH FOR VENVS (activate scripts) ====="
+find /home /root /opt -maxdepth 4 -name activate -path "*bin*" 2>/dev/null
+echo
+echo "===== SEARCH FOR ANSIBLE BINARIES ====="
+find /home /root /opt /usr/local -maxdepth 5 -name ansible -type f 2>/dev/null
+echo
+echo "===== WHICH ====="
+which python3 ansible ansible-playbook pip3 2>&1
+python3 --version
+echo
+echo "===== PATH ====="
+echo "$PATH"
+echo
+echo "===== /etc/wsl.conf ====="
+cat /etc/wsl.conf 2>/dev/null || echo "no wsl.conf"
+echo
+echo "===== DEFAULT USER CHECK ====="
+getent passwd | awk -F: '$3>=1000 && $3<65000 {print $1" -> "$6}'
+'''
+            }
+        }
+
+        stage('Run debug inside WSL (default user)') {
+            steps {
+                bat '''
+                    @echo off
+                    echo ===== Running as default WSL user =====
+                    for /f "usebackq delims=" %%i in (`wsl -d %DISTRO% -- wslpath "%WORKSPACE%"`) do set WSLWS=%%i
+                    echo WSL workspace path: %WSLWS%
+                    wsl -d %DISTRO% -- bash "%WSLWS%/wsl_debug.sh"
+                    exit /b 0
+                '''
+            }
+        }
+
+        stage('Run debug inside WSL (as root)') {
+            steps {
+                bat '''
+                    @echo off
+                    echo ===== Running as root =====
+                    for /f "usebackq delims=" %%i in (`wsl -d %DISTRO% -u root -- wslpath "%WORKSPACE%"`) do set WSLWS=%%i
+                    wsl -d %DISTRO% -u root -- bash "%WSLWS%/wsl_debug.sh"
+                    exit /b 0
+                '''
+            }
+        }
+
+        stage('Try ansible directly') {
+            steps {
+                bat '''
+                    @echo off
+                    echo ===== Try venv under default user =====
+                    wsl -d %DISTRO% -- bash -lc "ls -ld ~/ansible-env ~/*env* 2>&1; if [ -f ~/ansible-env/bin/activate ]; then source ~/ansible-env/bin/activate && ansible --version; else echo 'venv not found for this user'; fi"
+                    echo ===== Try system ansible =====
+                    wsl -d %DISTRO% -- bash -lc "ansible --version 2>&1"
+                    exit /b 0
+                '''
+            }
+        }
+    }
+
+    post {
+        always {
+            echo 'Troubleshooting run complete. Please share the full console output.'
+        }
+    }
+}
