@@ -1,0 +1,173 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Page-1" id="-0tVAdV0qniEGDs4YFj5">
+    <mxGraphModel dx="1230" dy="927" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0" adaptiveColors="auto">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="text;html=1;fontSize=20;fontStyle=1;align=left;verticalAlign=middle;" value="&lt;blockquote style=&quot;margin: 0 0 0 40px; border: none; padding: 0px;&quot;&gt;&lt;blockquote style=&quot;margin: 0 0 0 40px; border: none; padding: 0px;&quot;&gt;Infrastructure Automation – Architecture &amp;amp; Credential Flow&lt;/blockquote&gt;&lt;/blockquote&gt;" vertex="1">
+          <mxGeometry height="36" width="800" x="220" y="15" as="geometry" />
+        </mxCell>
+        <mxCell id="orch" parent="1" style="swimlane;startSize=24;html=1;fillColor=#F5F9FF;strokeColor=#6c8ebf;fontSize=14;" value="Request &amp;amp; Orchestration" vertex="1">
+          <mxGeometry height="125" width="880" x="20" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="req" parent="orch" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=14;" value="1. Requester" vertex="1">
+          <mxGeometry height="60" width="140" x="20" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="sn" parent="orch" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=14;" value="2. ServiceNow&lt;br&gt;&lt;small&gt;RITM approval&lt;/small&gt;" vertex="1">
+          <mxGeometry height="60" width="140" x="200" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="gh" parent="orch" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=14;" value="3. GitHub Repo&lt;br&gt;&lt;small&gt;main branch&lt;/small&gt;" vertex="1">
+          <mxGeometry height="60" width="140" x="380" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="jc" parent="orch" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=14;" value="Jenkins Controller&lt;br&gt;&lt;small&gt;AWS&lt;/small&gt;" vertex="1">
+          <mxGeometry height="60" width="140" x="560" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="ja" parent="orch" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=14;" value="4. NJDC Jenkins Agent" vertex="1">
+          <mxGeometry height="60" width="140" x="740" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="orch" source="req" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;labelBackgroundColor=default;defaultLabelBackgroundColor=page;libavoidRouting=1;orthogonalLoop=1;jettySize=auto;" target="sn">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e2" edge="1" parent="orch" source="sn" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;labelBackgroundColor=default;defaultLabelBackgroundColor=page;libavoidRouting=1;orthogonalLoop=1;jettySize=auto;" target="gh">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e3" edge="1" parent="orch" source="gh" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;labelBackgroundColor=default;defaultLabelBackgroundColor=page;libavoidRouting=1;orthogonalLoop=1;jettySize=auto;" target="jc">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e4" edge="1" parent="orch" source="jc" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;labelBackgroundColor=default;defaultLabelBackgroundColor=page;libavoidRouting=1;orthogonalLoop=1;jettySize=auto;" target="ja">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e12" edge="1" parent="orch" source="ja" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;strokeColor=#d79b00;fontColor=#B46504;labelBackgroundColor=default;defaultLabelBackgroundColor=page;verticalAlign=bottom;labelPlacement=auto;libavoidRouting=1;orthogonalLoop=1;jettySize=auto;" target="sn" value="ticket update">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="810" y="34" />
+              <mxPoint x="270" y="34" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="prov" parent="1" style="swimlane;startSize=24;html=1;fillColor=#FAF6FC;strokeColor=#9673a6;fontSize=14;" value="Provisioning (Infrastructure) – Terraform" vertex="1">
+          <mxGeometry height="135" width="880" x="20" y="225" as="geometry" />
+        </mxCell>
+        <mxCell id="vms" parent="prov" style="swimlane;startSize=24;html=1;fillColor=#FFFFFF;strokeColor=#9673a6;fontSize=13;" value="Provisioned VMs" vertex="1">
+          <mxGeometry height="95" width="340" x="10" y="32" as="geometry" />
+        </mxCell>
+        <mxCell id="win" parent="vms" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=14;" value="Windows VM(s)" vertex="1">
+          <mxGeometry height="52" width="140" x="87" y="31" as="geometry" />
+        </mxCell>
+        <mxCell id="vc" parent="prov" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=14;" value="6. vCenter / vSphere API" vertex="1">
+          <mxGeometry height="60" width="140" x="380" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="tf" parent="prov" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=14;" value="5. Terraform CLI&lt;br&gt;&lt;small&gt;init / plan / apply&lt;/small&gt;" vertex="1">
+          <mxGeometry height="60" width="140" x="720" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" edge="1" parent="prov" source="tf" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;labelBackgroundColor=default;defaultLabelBackgroundColor=page;verticalAlign=bottom;labelPlacement=auto;libavoidRouting=1;orthogonalLoop=1;jettySize=auto;" target="vc" value="API">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e8" edge="1" parent="prov" source="vc" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;labelBackgroundColor=default;defaultLabelBackgroundColor=page;libavoidRouting=1;orthogonalLoop=1;jettySize=auto;exitX=0;exitY=0.5;entryX=1;entryY=0.5052631578947369;" target="vms">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="st" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=14;" value="Terraform State&lt;br&gt;&lt;small&gt;SMB share&lt;/small&gt;" vertex="1">
+          <mxGeometry height="75" width="130" x="745" y="400" as="geometry" />
+        </mxCell>
+        <mxCell id="cred" parent="1" style="swimlane;startSize=24;html=1;fillColor=#FFF5F5;strokeColor=#b85450;fontSize=14;" value="Jenkins Credentials Store" vertex="1">
+          <mxGeometry height="335" width="260" x="940" y="225" as="geometry" />
+        </mxCell>
+        <mxCell id="cv" parent="cred" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=14;" value="vSphere service account&lt;br&gt;&lt;small&gt;stored credential&lt;/small&gt;" vertex="1">
+          <mxGeometry height="60" width="220" x="20" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="cw" parent="cred" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=14;" value="Windows local admin&lt;br&gt;&lt;small&gt;random-generated per VM&lt;/small&gt;" vertex="1">
+          <mxGeometry height="60" width="220" x="20" y="135" as="geometry" />
+        </mxCell>
+        <mxCell id="ca" parent="cred" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=14;" value="Corp AD credentials&lt;br&gt;&lt;small&gt;entered by user at runtime · masked · not stored&lt;/small&gt;" vertex="1">
+          <mxGeometry height="75" width="220" x="20" y="235" as="geometry" />
+        </mxCell>
+        <mxCell id="cfg" parent="1" style="swimlane;startSize=24;html=1;fillColor=#F4FAF3;strokeColor=#82b366;fontSize=14;" value="Post-Provisioning – Ansible" vertex="1">
+          <mxGeometry height="260" width="240" x="330" y="395" as="geometry" />
+        </mxCell>
+        <mxCell id="an" parent="cfg" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=14;" value="7. Ansible&lt;br&gt;&lt;small&gt;OS config · Domain join&lt;/small&gt;" vertex="1">
+          <mxGeometry height="60" width="160" x="40" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="ad" parent="cfg" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=14;" value="8. Active Directory" vertex="1">
+          <mxGeometry height="60" width="160" x="40" y="175" as="geometry" />
+        </mxCell>
+        <mxCell id="e11" edge="1" parent="cfg" source="an" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPlacement=auto;libavoidRouting=1;orthogonalLoop=1;jettySize=auto;" target="ad" value="domain join">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="note" parent="1" style="shape=note;size=16;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=13;" value="&lt;b&gt;Sample request&lt;/b&gt;&lt;br&gt;RITM0012456 · DEV · NJDC · 4 VMs&lt;br&gt;app-dev-01: 4 vCPU / 16 GB / 100 GB&lt;br&gt;web-dev-01: 2 vCPU / 8 GB / 80 GB&lt;br&gt;db-dev-01: 8 vCPU / 32 GB / 250 GB&lt;br&gt;util-dev-01: 2 vCPU / 8 GB / 60 GB&lt;br&gt;Join to AD: Yes · OS: Windows + RHEL" vertex="1">
+          <mxGeometry height="160" width="280" x="20" y="400" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" edge="1" parent="1" source="ja" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPlacement=auto;libavoidRouting=1;orthogonalLoop=1;jettySize=auto;exitX=0.42857142857142855;exitY=1;entryX=0.5714285714285714;entryY=0;" target="tf" value="run pipeline">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e6" edge="1" parent="1" source="tf" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=classic;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPlacement=auto;libavoidRouting=1;orthogonalLoop=1;jettySize=auto;" target="st" value="state lock / read / write">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e9" edge="1" parent="1" source="st" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPlacement=auto;libavoidRouting=1;orthogonalLoop=1;jettySize=auto;exitX=0;exitY=0.7333333333333333;entryX=1;entryY=0.3333333333333333;" target="an" value="inventory">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e10" edge="1" parent="1" source="an" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;strokeColor=#82b366;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPlacement=auto;libavoidRouting=1;orthogonalLoop=1;jettySize=auto;" target="vms" value="WinRM / SSH config">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="450" y="376" />
+              <mxPoint x="200" y="376" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c1" edge="1" parent="1" source="cv" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;dashPattern=2 3;strokeColor=#b85450;fontColor=#b85450;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPlacement=auto;libavoidRouting=1;orthogonalLoop=1;jettySize=auto;exitX=0;exitY=0.5833333333333334;entryX=1;entryY=0.4166666666666667;" target="tf" value="vSphere creds">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c2" edge="1" parent="1" source="tf" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;dashPattern=2 3;strokeColor=#b85450;fontColor=#b85450;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPlacement=auto;libavoidRouting=1;orthogonalLoop=1;jettySize=auto;" target="cw" value="random pwd saved">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="920" y="314" />
+              <mxPoint x="920" y="390" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c3" edge="1" parent="1" source="cw" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;dashPattern=2 3;strokeColor=#b85450;fontColor=#b85450;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPlacement=auto;libavoidRouting=1;orthogonalLoop=1;jettySize=auto;" target="an" value="local admin login">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1070" y="440" />
+              <mxPoint x="918" y="440" />
+              <mxPoint x="918" y="491" />
+              <mxPoint x="638" y="491" />
+              <mxPoint x="638" y="469" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c4" edge="1" parent="1" source="ca" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;dashPattern=2 3;strokeColor=#b85450;fontColor=#b85450;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPlacement=auto;libavoidRouting=1;orthogonalLoop=1;jettySize=auto;" target="an" value="join account">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="745" y="505" />
+              <mxPoint x="745" y="511" />
+              <mxPoint x="354" y="511" />
+              <mxPoint x="354" y="465" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
