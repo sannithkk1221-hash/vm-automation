@@ -1,11 +1,12 @@
 
 pipeline {
     agent {
-        label '
+        label ''
     }
 
     options {
         disableConcurrentBuilds()
+        timeout(time: 2, unit: 'MINUTES')
     }
 
     stages {
@@ -13,34 +14,40 @@ pipeline {
             steps {
                 withCredentials([
                     string(
-                        credentialsId: '-key',
+                        credentialsId: 'a',
                         variable: ''
+                    ),
+                    usernamePassword(
+                        credentialsId: '',
+                        usernameVariable: '',
+                        passwordVariable: ''
                     )
                 ]) {
                     powershell '''
                         $ErrorActionPreference = 'Stop'
 
                         try {
-                            Set-Content -Path ansible_known_hosts -Value $env:HOST_KEY.Trim() -Encoding ASCII
+                            Set-Content -Path ansible_known_hosts -Value $env:HOS_KEY.Trim() -Encoding ASCII
 
-                            Write-Host "Known hosts file created"
+                            Set-Content -Path ansible_askpass.cmd -Encoding ASCII -Value @(
+                                '@echo off',
+                                'powershell.exe -NoProfile -NonInteractive -Command "[Console]::WriteLine($env:)"'
+                            )
 
-                            ssh-keygen -F  -f ansible_known_hosts -l
+                            $env:SSH_ASKPASS = (Resolve-Path ansible_askpass.cmd).Path
+                            $env:SSH_ASKPASS_REQUIRE = 'force'
+                            $env:DISPLAY = 'localhost:0'
 
-                            if ($LASTEXITCODE -ne 0) {
-                                throw "Host key entry not found"
-                            }
+                            $ErrorActionPreference = 'Continue'
 
-                            Write-Host "Host key entry found"
-
-                            ssh -v -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=yes -o UserKnownHostsFile=./_hosts  "/usr/bin/ansible --version"
+                            & ssh.exe -T -o 'BatchMode=no' -o 'PreferredAuthentications=password' -o 'NumberOfPasswordPrompts=1' -o 'ConnectTimeout=10' -o 'StrictHostKeyChecking=yes' -o 'UserKnownHostsFile=./ansible_known_hosts' -l $env:SSH_USER '/usr/bin/ansible --version'
 
                             if ($LASTEXITCODE -ne 0) {
                                 throw "SSH connection failed"
                             }
                         }
                         finally {
-                            Remove-Item ansible_known_hosts -ErrorAction SilentlyContinue
+                            Remove-Item ansible_known_hosts, ansible_askpass.cmd -ErrorAction SilentlyContinue
                         }
                     '''
                 }
@@ -48,3 +55,4 @@ pipeline {
         }
     }
 }
+
