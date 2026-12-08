@@ -1,0 +1,50 @@
+
+pipeline {
+    agent {
+        label '
+    }
+
+    options {
+        disableConcurrentBuilds()
+    }
+
+    stages {
+        stage('Remote Ansible Check') {
+            steps {
+                withCredentials([
+                    string(
+                        credentialsId: '-key',
+                        variable: ''
+                    )
+                ]) {
+                    powershell '''
+                        $ErrorActionPreference = 'Stop'
+
+                        try {
+                            Set-Content -Path ansible_known_hosts -Value $env:HOST_KEY.Trim() -Encoding ASCII
+
+                            Write-Host "Known hosts file created"
+
+                            ssh-keygen -F  -f ansible_known_hosts -l
+
+                            if ($LASTEXITCODE -ne 0) {
+                                throw "Host key entry not found"
+                            }
+
+                            Write-Host "Host key entry found"
+
+                            ssh -v -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=yes -o UserKnownHostsFile=./_hosts  "/usr/bin/ansible --version"
+
+                            if ($LASTEXITCODE -ne 0) {
+                                throw "SSH connection failed"
+                            }
+                        }
+                        finally {
+                            Remove-Item ansible_known_hosts -ErrorAction SilentlyContinue
+                        }
+                    '''
+                }
+            }
+        }
+    }
+}
