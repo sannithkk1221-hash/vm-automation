@@ -29,9 +29,22 @@ pipeline {
                         try {
                             Set-Content -Path ansible_known_hosts -Value $env:HOS_KEY.Trim() -Encoding ASCII
 
-                            Set-Content -Path ansible_askpass.cmd -Encoding ASCII -Value @(
-                                '@echo off',
-                                'powershell.exe -NoProfile -NonInteractive -Command "[Console]::WriteLine($env:)"'
+                            $askpassScript = '[Console]::WriteLine([Environment]::GetEnvironmentVariable("SSH_PASSWORD"))'
+
+$encoded = [Convert]::ToBase64String(
+    [System.Text.Encoding]::Unicode.GetBytes($askpassScript)
+)
+
+$askpassScript = '[Console]::WriteLine([Environment]::GetEnvironmentVariable("SSH_PASSWORD"))'
+
+$encoded = [Convert]::ToBase64String(
+    [System.Text.Encoding]::Unicode.GetBytes($askpassScript)
+)
+
+Set-Content -Path ansible_askpass.cmd -Encoding ASCII -Value @(
+    '@echo off',
+    "powershell.exe -NoProfile -NonInteractive -EncodedCommand $encoded"
+)
                             )
 
                             $env:SSH_ASKPASS = (Resolve-Path ansible_askpass.cmd).Path
