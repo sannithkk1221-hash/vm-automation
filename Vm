@@ -1,0 +1,31 @@
+---
+- name: Check vCenter connectivity
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    vcenter_hostname: "vcenter.example.com"
+    vcenter_username: "administrator@vsphere.local"
+    vcenter_password: "{{ lookup('env', 'VCENTER_PASSWORD') }}"
+    validate_certs: false
+
+  tasks:
+    - name: Check vCenter port 443 is reachable
+      ansible.builtin.wait_for:
+        host: "{{ vcenter_hostname }}"
+        port: 443
+        timeout: 10
+      register: port_check
+
+    - name: Authenticate and get vCenter about info
+      community.vmware.vmware_about_info:
+        hostname: "{{ vcenter_hostname }}"
+        username: "{{ vcenter_username }}"
+        password: "{{ vcenter_password }}"
+        validate_certs: "{{ validate_certs }}"
+      register: vc_info
+
+    - name: Show result
+      ansible.builtin.debug:
+        msg: "Connected to {{ vc_info.about_info.product_name }} version {{ vc_info.about_info.version }}"
