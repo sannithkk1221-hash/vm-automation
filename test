@@ -128,3 +128,8 @@ withCredentials([usernamePassword(credentialsId: 'ad-domjoin',
     sh 'terraform apply -auto-approve'   // or bat/powershell, depending on your agent
   }
 }
+
+
+usernamePassword(credentialsId: 'ad-join',       usernameVariable: 'TF_VAR_ad_join_username', passwordVariable: 'TF_VAR_ad_join_password')
+
+
