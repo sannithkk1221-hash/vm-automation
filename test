@@ -1,0 +1,130 @@
+1. modules/vsphere-vm/variables.tf
+hcl
+variable "ad_join" {
+  description = "AD domain join settings. null = join a workgroup instead."
+  type = object({
+    domain   = string           # e.g. corp.example.com
+    username = string           # e.g. svc-domjoin@corp.example.com
+    password = string
+    ou_path  = optional(string) # e.g. OU=Servers,OU=Dev,DC=corp,DC=example,DC=com
+  })
+  default   = null
+  sensitive = true
+}
+2. modules/vsphere-vm/main.tf
+
+Replace the windows_options block:
+
+hcl
+dynamic "windows_options" {
+  for_each = local.is_windows ? [1] : []
+  content {
+    computer_name  = var.name
+    admin_password = var.admin_password
+    time_zone      = var.time_zone
+
+    # workgroup and domain are mutually exclusive
+    workgroup = var.ad_join == null ? var.workgroup : null
+
+    domain                = var.ad_join == null ? null : var.ad_join.domain
+    domain_admin_user     = var.ad_join == null ? null : var.ad_join.username
+    domain_admin_password = var.ad_join == null ? null : var.ad_join.password
+    organizational_unit   = var.ad_join == null ? null : var.ad_join.ou_path
+  }
+}
+
+Update lifecycle:
+
+hcl
+lifecycle {
+  ignore_changes = [
+    clone[0].template_uuid,
+    clone[0].customize[0].windows_options[0].admin_password,
+    clone[0].customize[0].windows_options[0].domain_admin_password,
+  ]
+
+  precondition {
+    condition     = !local.is_windows || var.admin_password != null
+    error_message = "admin_password is required for Windows guests."
+  }
+
+  precondition {
+    condition     = var.ad_join == null || length(var.name) <= 15
+    error_message = "Computer name must be 15 characters or fewer to join AD."
+  }
+}
+
+Also raise customize { timeout = 20 } to about 30 if joins are slow, since the join happens during sysprep.
+
+3. environment/dev/variables.tf
+hcl
+variable "ad_domain" {
+  type    = string
+  default = null
+}
+
+variable "ad_join_username" {
+  type    = string
+  default = null
+}
+
+variable "ad_join_password" {
+  type      = string
+  default   = null
+  sensitive = true
+}
+
+variable "ad_ou_path" {
+  type    = string
+  default = null
+}
+4. environment/dev/main.tf
+
+Add this to locals:
+
+hcl
+locals {
+  ad_join = var.ad_domain == null ? null : {
+    domain   = var.ad_domain
+    username = var.ad_join_username
+    password = var.ad_join_password
+    ou_path  = var.ad_ou_path
+  }
+}
+
+Pass it in module "vm":
+
+hcl
+module "vm" {
+  # ...existing arguments...
+
+  # Join AD only for Windows VMs, and only if the per-VM flag allows it.
+  # Add `join_domain = optional(bool, true)` to the vms variable object.
+  ad_join = (
+    each.value.guest_type == "windows" && each.value.join_domain
+  ) ? local.ad_join : null
+
+  # For a joined VM, DNS must resolve the domain, so set dns_servers to your DCs
+  domain = var.domain
+}
+
+In vms.auto.tfvars the settings can look like this:
+
+hcl
+ad_domain        = "corp.example.com"
+ad_ou_path       = "OU=Servers,OU=Dev,DC=corp,DC=example,DC=com"
+ad_join_username = "svc-domjoin@corp.example.com"
+dns_servers      = ["10.0.0.10", "10.0.0.11"]  # your domain controllers
+5. Jenkinsfile
+
+Never put the join password in tfvars or Git. Inject it from a Jenkins credential:
+
+groovy
+withCredentials([usernamePassword(credentialsId: 'ad-domjoin',
+                                  usernameVariable: 'AD_USER',
+                                  passwordVariable: 'AD_PASS')]) {
+  withEnv(["TF_VAR_ad_join_username=${AD_USER}",
+           "TF_VAR_ad_join_password=${AD_PASS}"]) {
+    sh 'terraform apply -auto-approve'   // or bat/powershell, depending on your agent
+  }
+}
