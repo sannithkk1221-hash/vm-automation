@@ -1,0 +1,68 @@
+# Posts a build result to Teams. Jenkins supplies the values through environment variables.
+# Set only TEAMS_WEBHOOK and run it by hand to send a test message.
+$ErrorActionPreference = 'Stop'
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+
+try {
+  $result = $env:BUILD_RESULT
+  if (-not $result) { $result = 'TEST MESSAGE' }
+
+  $color = 'Attention'
+  if ($result -eq 'SUCCESS') { $color = 'Good' }
+  if ($result -eq 'TEST MESSAGE') { $color = 'Accent' }
+
+  # On a failure, pull the error lines out of this build's own log
+  $problem = ''
+  if ($result -notin @('SUCCESS', 'TEST MESSAGE')) {
+    $problem = 'No error line found. It may have timed out or been stopped. Open the log to check.'
+    try {
+      Start-Sleep -Seconds 5
+      $pair = [Text.Encoding]::UTF8.GetBytes("$($env:JENKINS_API_USER):$($env:JENKINS_API_TOKEN)")
+      $headers = @{ Authorization = 'Basic ' + [Convert]::ToBase64String($pair) }
+      $log = (Invoke-WebRequest -UseBasicParsing -Uri "$($env:BUILD_URL)consoleText" -Headers $headers).Content
+      $found = ($log -split "`r?`n") | Select-String -Pattern 'Error:|DOMAIN JOIN FAILED' -Context 0, 4 | Select-Object -First 3
+      if ($found) {
+        $lines = $found | ForEach-Object { @($_.Line) + $_.Context.PostContext }
+        $problem = ($lines | ForEach-Object { ($_ -replace '[^\x20-\x7E]', '').Trim() } | Where-Object { $_ } | Select-Object -Unique) -join "`n`n"
+        if ($problem.Length -gt 1500) { $problem = $problem.Substring(0, 1500) + '...' }
+      }
+    }
+    catch { $problem = 'Could not read the build log. Open it to see the error.' }
+  }
+
+  $body = @(
+    @{ type = 'TextBlock'; size = 'Large'; weight = 'Bolder'; color = $color; wrap = $true; text = "Terraform build: $result" },
+    @{ type = 'FactSet'; facts = @(
+        @{ title = 'Environment'; value = "$($env:TARGET_ENV)" },
+        @{ title = 'Action'; value = "$($env:ACTION)" },
+        @{ title = 'Build'; value = "$($env:JOB_NAME) #$($env:BUILD_NUMBER)" }
+      )
+    }
+  )
+  if ($problem) {
+    $body += @{ type = 'TextBlock'; weight = 'Bolder'; text = 'What went wrong' }
+    $body += @{ type = 'TextBlock'; wrap = $true; text = $problem }
+  }
+
+  $card = @{
+    '$schema' = 'http://adaptivecards.io/schemas/adaptive-card.json'
+    type = 'AdaptiveCard'
+    version = '1.4'
+    body = $body
+  }
+  if ($env:BUILD_URL) {
+    $card.actions = @(@{ type = 'Action.OpenUrl'; title = 'Open the log'; url = "$($env:BUILD_URL)console" })
+  }
+
+  $message = @{
+    type = 'message'
+    attachments = @(@{ contentType = 'application/vnd.microsoft.card.adaptive'; content = $card })
+  }
+  $json = [Text.Encoding]::UTF8.GetBytes(($message | ConvertTo-Json -Depth 12))
+  Invoke-RestMethod -Method Post -Uri $env:TEAMS_WEBHOOK -ContentType 'application/json' -Body $json | Out-Null
+  Write-Host 'Teams message sent.'
+}
+catch {
+  Write-Host "Teams message not sent: $($_.Exception.Message)"
+  exit 1
+}
