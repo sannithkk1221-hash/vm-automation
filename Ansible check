@@ -370,3 +370,57 @@ arguments: >-
           catch {
               exit 20
           }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    - name: Execute PowerShell inside Windows VM
+      ansible.builtin.uri:
+        url: "https://{{ vcenter_server }}/api/vcenter/vm/{{ vm_details.json[0].vm }}/guest/processes?action=create"
+        method: POST
+        headers:
+          vmware-api-session-id: "{{ session.content | from_json }}"
+        validate_certs: "{{  }}"
+        body_format: json
+        body:
+          credentials:
+            interactive_session: false
+            type: USERNAME_PASSWORD
+            user_name: "{{ lookup('env', '') }}"
+            password: "{{ lookup('env', '') }}"
+          spec:
+            path: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+            environment_variables:
+              SystemRoot: 'C:\Windows'
+              ANSIBLE_POC: 'POC_OK'
+            arguments: "-NoProfile -NonInteractive -EncodedCommand {{ join_script | b64encode(encoding='utf-16-le') }}"
+        status_code: 201
+        return_content: true
+      register: guest_process
+      no_log: true
+      ignore_errors: true
+      vars:
+        join_script: |
+          exit 0
+
