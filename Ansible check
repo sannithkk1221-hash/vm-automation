@@ -320,3 +320,26 @@ arguments: >-
       ansible.builtin.fail:
         msg: "Guest execution failed"
       when: guest_process is failed
+
+
+
+
+
+
+
+
+
+
+arguments: >-
+              -NoProfile -NonInteractive -Command
+              "try {
+              $cs = Get-CimInstance Win32_ComputerSystem -ErrorAction Stop;
+              if ($cs.PartOfDomain) {
+                if ($cs.Domain -eq $env:) { exit 0 }
+                else { exit 30 }
+              };
+              $pwd = ConvertTo-SecureString $env:AD -AsPlainText -Force;
+              $cred = New-Object System.Management.Automation.PSCredential($env:AR, $pwd);
+              Add-Computer -DomainName $env:A -Credential $cred -ErrorAction Stop;
+              exit 0
+              } catch { exit 20 }"
