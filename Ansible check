@@ -189,3 +189,94 @@ $vmPass64 = [Convert]::ToBase64String(
 ('export =$(printf %s {0} | base64 -d)' -f $vmPass64)
 'test -n "$" && test -n "$" || exit 1'
 'echo "VM administrator credentials received"'
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    - name: Execute PowerShell inside Windows VM
+      ansible.builtin.uri:
+        url: "https://{{  }}/api/vcenter/vm/{{ vm_details.json[0].vm }}/guest/processes?action=create"
+        method: POST
+        headers:
+          vmware-api-session-id: "{{ session.content | from_json }}"
+        validate_certs: "{{ v }}"
+        body_format: json
+        body:
+          credentials:
+            interactive_session: false
+            type: USERNAME_PASSWORD
+            user_name: "{{ lookup('env', '') }}"
+            password: "{{ lookup('env', 'V') }}"
+          spec:
+            path: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+            arguments: '-NoProfile -NonInteractive -Command "hostname"'
+        status_code: 201
+        return_content: true
+      register: guest_process
+      no_log: true
+
+    - name: Display process ID
+      ansible.builtin.debug:
+        msg: "PowerShell process ID: {{ guest_process.content }}"
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    - name: Verify PowerShell process execution
+      ansible.builtin.uri:
+        url: "https://{{ v }}/api/vcenter/vm/{{ vm_details.json[0].vm }}/guest/processes/{{ guest_process.content | from_json }}?action=get"
+        method: POST
+        headers:
+          vmware-api-session-id: "{{ session.content | from_json }}"
+        validate_certs: "{{  }}"
+        body_format: json
+        body:
+          credentials:
+            interactive_session: false
+            type: USERNAME_PASSWORD
+            user_name: "{{ lookup('env', '') }}"
+            password: "{{ lookup('env', '') }}"
+        status_code: 200
+        return_content: true
+      register: process_result
+      until: process_result.json.exit_code is defined
+      retries: 10
+      delay: 3
+      no_log: true
+
+    - name: Confirm PowerShell execution succeeded
+      ansible.builtin.assert:
+        that:
+          - process_result.json.exit_code | int == 0
+        success_msg: "PowerShell execution successful"
+        fail_msg: "PowerShell execution failed"
+
