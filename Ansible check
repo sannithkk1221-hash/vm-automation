@@ -54,6 +54,36 @@ Set-Content -Path ansible_askpass.cmd -Encoding ASCII -Value @(
                             $ErrorActionPreference = 'Continue'
 
                             & ssh.exe -T -o 'BatchMode=no' -o 'PreferredAuthentications=password' -o 'NumberOfPasswordPrompts=1' -o 'ConnectTimeout=10' -o 'StrictHostKeyChecking=yes' -o 'UserKnownHostsFile=./ansible_known_hosts' -l $env:SSH_USER '/usr/bin/ansible --version'
+                            
+$user64 = [Convert]::ToBase64String(
+    [Text.Encoding]::UTF8.GetBytes($env:VCENTER_USER)
+)
+
+$pass64 = [Convert]::ToBase64String(
+    [Text.Encoding]::UTF8.GetBytes($env:VCENTER_PASSWORD)
+)
+
+$remoteScript = @(
+    'set -e'
+    'export VCENTER_SERVER=10.0.157.222'
+    'export VCENTER_VALIDATE_CERTS=false'
+    ('export VCENTER_USER=$(printf %s {0} | base64 -d)' -f $user64)
+    ('export VCENTER_PASSWORD=$(printf %s {0} | base64 -d)' -f $pass64)
+    'ansible-playbook "$HOME/vsphere/ansible/vcenter-check.yml"'
+) -join [char]10
+
+$payload = [Convert]::ToBase64String(
+    [Text.Encoding]::UTF8.GetBytes($remoteScript)
+)
+
+$payload | & ssh.exe -T `
+    -o 'BatchMode=no' `
+    -o 'PreferredAuthentications=password' `
+    -o 'NumberOfPasswordPrompts=1' `
+    -o 'ConnectTimeout=10' `
+    -o 'StrictHostKeyChecking=yes' `
+    -o 'UserKnownHostsFile=./ansible_known_hosts' `
+    -l $env:SSH_USER 172.16.70.191 'base64 -di | bash'
 
                             if ($LASTEXITCODE -ne 0) {
                                 throw "SSH connection failed"
