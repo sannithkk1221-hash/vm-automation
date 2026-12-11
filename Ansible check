@@ -99,3 +99,42 @@ $payload | & ssh.exe -T `
     }
 }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    - name: Retrieve target Windows VM
+      ansible.builtin.uri:
+        url: "https://{{ vcenter_s }}/api/vcenter/vm?names=d22-02"
+        method: GET
+        headers:
+          vmware-api-session-id: "{{ session.content | from_json }}"
+        validate_certs: "{{ vcenter_ }}"
+        status_code: 200
+        return_content: true
+      register: vm_details
+      no_log: true
+
+    - name: Display VM details
+      ansible.builtin.debug:
+        msg: "{{ vm_details.json }}"
+
+
