@@ -280,3 +280,33 @@ $vmPass64 = [Convert]::ToBase64String(
         success_msg: "PowerShell execution successful"
         fail_msg: "PowerShell execution failed"
 
+
+
+
+
+
+
+
+arguments: >-
+  -NoProfile -NonInteractive -Command
+  "try {
+  $cs = Get-CimInstance Win32_ComputerSystem -ErrorAction Stop;
+  if ($cs.PartOfDomain) { exit 0 } else { exit 10 }
+  } catch { exit 20 }"
+
+
+
+
+
+
+
+
+
+    - name: Display domain membership status
+      ansible.builtin.debug:
+        msg: "Domain membership exit code: {{ process_result.json.exit_code }}"
+
+    - name: Validate domain membership check
+      ansible.builtin.assert:
+        that:
+          - (process_result.json.exit_code | int) in [0, 10]
