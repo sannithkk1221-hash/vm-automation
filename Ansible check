@@ -138,3 +138,26 @@ $payload | & ssh.exe -T `
         msg: "{{ vm_details.json }}"
 
 
+
+
+    - name: Verify exactly one VM was found
+      ansible.builtin.assert:
+        that:
+          - vm_details.json | length == 1
+
+    - name: Check Guest Operations readiness
+      ansible.builtin.uri:
+        url: "https://{{ v }}/api/vcenter/vm/{{ vm_details.json[0].vm }}/guest/operations"
+        method: GET
+        headers:
+          vmware-api-session-id: "{{ session.content | from_json }}"
+        validate_certs: "{{ vcenters }}"
+        status_code: 200
+        return_content: true
+      register: guest_status
+      no_log: true
+
+    - name: Display Guest Operations status
+      ansible.builtin.debug:
+        msg: "{{ guest_status.json }}"
+
