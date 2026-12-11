@@ -161,3 +161,31 @@ $payload | & ssh.exe -T `
       ansible.builtin.debug:
         msg: "{{ guest_status.json }}"
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+$vmUser64 = [Convert]::ToBase64String(
+    [Text.Encoding]::UTF8.GetBytes($env:)
+)
+
+$vmPass64 = [Convert]::ToBase64String(
+    [Text.Encoding]::UTF8.GetBytes($env:)
+)
+
+
+('export =$(printf %s {0} | base64 -d)' -f $vmUser64)
+('export =$(printf %s {0} | base64 -d)' -f $vmPass64)
+'test -n "$" && test -n "$" || exit 1'
+'echo "VM administrator credentials received"'
