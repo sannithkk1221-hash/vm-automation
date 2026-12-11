@@ -424,3 +424,52 @@ arguments: >-
         join_script: |
           exit 0
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      vars:
+        join_script: |
+          $ErrorActionPreference = 'Stop'
+
+          try {
+              $cs = Get-CimInstance Win32_ComputerSystem
+          }
+          catch {
+              exit 22
+          }
+
+          if ($cs.PartOfDomain) {
+              if ($cs.Domain -eq $env:) {
+                  exit 0
+              }
+              exit 30
+          }
+
+          if (-not $env:AD_JOIN_USER -or -not $env: -or -not $env:) {
+              exit 21
+          }
+
+          try {
+              $pwd = ConvertTo-SecureString $env:AD_JOIN_PASSWORD -AsPlainText -Force
+
+              $cred = [System.Management.Automation.PSCredential]::new($env:, $pwd)
+
+              Add-Computer -DomainName $env: -Credential $cred -ErrorAction Stop
+
+              exit 0
+          }
+          catch {
+              exit 20
+          }
+
