@@ -343,3 +343,30 @@ arguments: >-
               Add-Computer -DomainName $env:A -Credential $cred -ErrorAction Stop;
               exit 0
               } catch { exit 20 }"
+
+
+
+      vars:
+        join_script: |
+          $ErrorActionPreference = 'Stop'
+          try {
+              $cs = Get-CimInstance Win32_ComputerSystem
+
+              if ($cs.PartOfDomain) {
+                  if ($cs.Domain -eq $env:) {
+                      exit 0
+                  }
+                  exit 30
+              }
+
+              $pwd = ConvertTo-SecureString $env: -AsPlainText -Force
+
+              $cred = [System.Management.Automation.PSCredential]::new($env:, $pwd)
+
+              Add-Computer -DomainName $env:AD_DOMAIN -Credential $cred -ErrorAction Stop
+
+              exit 0
+          }
+          catch {
+              exit 20
+          }
