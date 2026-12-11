@@ -310,3 +310,13 @@ arguments: >-
       ansible.builtin.assert:
         that:
           - (process_result.json.exit_code | int) in [0, 10]
+
+
+    - name: Display API status
+      ansible.builtin.debug:
+        msg: "HTTP status: {{ guest_process.status | default('Unknown') }}"
+
+    - name: Stop if guest execution failed
+      ansible.builtin.fail:
+        msg: "Guest execution failed"
+      when: guest_process is failed
