@@ -1,0 +1,17 @@
+---
+- name: Hello World from Ansible (triggered by Terraform via Jenkins)
+  hosts: local
+  gather_facts: false
+  tasks:
+    - name: Say hello
+      ansible.builtin.debug:
+        msg: "Hello World from Ansible!"
+
+    - name: Show hostname of the Ansible server
+      ansible.builtin.command: hostname
+      register: host_out
+      changed_when: false
+
+    - name: Print hostname
+      ansible.builtin.debug:
+        msg: "Running on {{ host_out.stdout }}"

@@ -1,0 +1,3 @@
+ansible_host         = "10.0.0.10"
+ansible_user         = "ansible"
+ssh_private_key_path = "C:/keys/ansible_id_rsa"
