@@ -8,9 +8,17 @@ variable "ansible_user" {
   type        = string
 }
 
-variable "ssh_private_key_path" {
-  description = "Path (on the Jenkins agent) to the SSH private key for the Ansible server"
+variable "ssh_password" {
+  description = "SSH password (used when no private key is given)"
   type        = string
+  default     = ""
+  sensitive   = true
+}
+
+variable "ssh_private_key_path" {
+  description = "Optional: path to SSH private key. Leave empty to use password auth."
+  type        = string
+  default     = ""
 }
 
 variable "ssh_port" {

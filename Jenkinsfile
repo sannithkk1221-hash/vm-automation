@@ -3,7 +3,6 @@ pipeline {
 
     parameters {
         string(name: 'ANSIBLE_HOST', defaultValue: '10.0.0.10', description: 'IP/hostname of Ansible server')
-        string(name: 'ANSIBLE_USER', defaultValue: 'ansible', description: 'SSH user on Ansible server')
         choice(name: 'TF_ACTION', choices: ['apply', 'plan', 'destroy'], description: 'Terraform action')
     }
 
@@ -41,21 +40,23 @@ pipeline {
 
         stage('Terraform Run') {
             steps {
-                // Jenkins credential: "SSH Username with private key", ID = ansible-server-ssh
-                withCredentials([sshUserPrivateKey(credentialsId: 'ansible-server-ssh',
-                                                   keyFileVariable: 'SSH_KEY')]) {
+                // Jenkins credential: "Username with password", ID = ansible-server-userpass
+                withCredentials([usernamePassword(credentialsId: 'ansible-server-userpass',
+                                                  usernameVariable: 'SSH_USER',
+                                                  passwordVariable: 'SSH_PASS')]) {
                     dir('terraform') {
                         script {
-                            def vars = "-var ansible_host=${params.ANSIBLE_HOST} " +
-                                       "-var ansible_user=${params.ANSIBLE_USER} " +
-                                       "-var \"ssh_private_key_path=%SSH_KEY%\""
-                            if (params.TF_ACTION == 'plan') {
-                                bat "terraform plan -no-color ${vars}"
-                            } else if (params.TF_ACTION == 'destroy') {
-                                bat "terraform destroy -auto-approve -no-color ${vars}"
-                            } else {
-                                bat "terraform apply -auto-approve -no-color ${vars}"
-                            }
+                            def action = params.TF_ACTION
+                            def flags  = (action == 'plan') ? '' : '-auto-approve'
+                            // Single-quoted on purpose: the secret is read from the environment by cmd,
+                            // not interpolated by Groovy.
+                            bat """
+                                @echo off
+                                set "TF_VAR_ansible_user=%SSH_USER%"
+                                set "TF_VAR_ssh_password=%SSH_PASS%"
+                                set "TF_VAR_ansible_host=${params.ANSIBLE_HOST}"
+                                terraform ${action} ${flags} -no-color
+                            """.stripIndent()
                         }
                     }
                 }

@@ -1,4 +1,5 @@
 # Runs a hello-world Ansible playbook on the Ansible server over SSH.
+# Auth: password (default) or private key if ssh_private_key_path is set.
 resource "null_resource" "run_ansible_hello" {
   # Force re-run on every apply (this is just a test)
   triggers = {
@@ -10,7 +11,8 @@ resource "null_resource" "run_ansible_hello" {
     host        = var.ansible_host
     user        = var.ansible_user
     port        = var.ssh_port
-    private_key = file(var.ssh_private_key_path)
+    password    = var.ssh_password != "" ? var.ssh_password : null
+    private_key = var.ssh_private_key_path != "" ? file(var.ssh_private_key_path) : null
     timeout     = "2m"
   }
 
