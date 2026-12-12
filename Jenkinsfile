@@ -41,7 +41,7 @@ pipeline {
         stage('Terraform Run') {
             steps {
                 // Jenkins credential: "Username with password", ID = ansible-server-userpass
-                withCredentials([usernamePassword(credentialsId: 'ansible-server-userpass',
+                withCredentials([usernamePassword(credentialsId: 'ansible-server-login',
                                                   usernameVariable: 'SSH_USER',
                                                   passwordVariable: 'SSH_PASS')]) {
                     dir('terraform') {
